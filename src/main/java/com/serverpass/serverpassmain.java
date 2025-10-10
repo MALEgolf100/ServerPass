@@ -8,6 +8,7 @@ import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
@@ -29,6 +30,7 @@ public class serverpassmain implements ModInitializer {
 
     private static final Set<ServerPlayerEntity> lockedPlayers = new HashSet<>();
     private static final Map<UUID, Vec3d> lockedLocations = new HashMap<>();
+    private static final Set<UUID> deadLeavers = new HashSet<>();
     private static final String SERVER_PASSWORD = "letmein"; // Change this to your server password
 
     @Override
@@ -42,6 +44,22 @@ public class serverpassmain implements ModInitializer {
             lockedLocations.put(player.getUuid(), new Vec3d(player.getX(), player.getY(), player.getZ()));
             player.sendMessage(Text.literal("§c[ServerPass] Please type /login <password> to access the server."));
             player.setInvulnerable(true);
+        });
+
+        // Track players who leave while dead
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            ServerPlayerEntity player = handler.player;
+            if (!player.isAlive()) {
+                deadLeavers.add(player.getUuid());
+            }
+        });
+
+        // Kick player after respawn if they left while dead
+        ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
+            if (deadLeavers.contains(newPlayer.getUuid())) {
+                newPlayer.networkHandler.disconnect(Text.literal("§cYou left while dead. Please re-log to join the server."));
+                deadLeavers.remove(newPlayer.getUuid());
+            }
         });
 
         // /login command
