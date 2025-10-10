@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "serverpass",
+  "version": "${version}",
+  "name": "Server Pass",
+  "description": "Server Password",
+  "authors": [],
+  "contact": {},
+  "license": "unlicense",
+  "icon": "assets/serverpass/icon.png",
+  "environment": "server",
+  "entrypoints": {
+    "fabric-datagen": [
+      "com.serverpass.client.serverpassmainDataGenerator"
+    ],
+    "main": [
+      "com.serverpass.serverpassmain"
+    ]
+  },
+  "mixins": [
+    "serverpass.mixins.json",
+    {
+      "config": "serverpass.client.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "fabric": "*",
+    "minecraft": "${minecraft_version}"
+  }
+}
