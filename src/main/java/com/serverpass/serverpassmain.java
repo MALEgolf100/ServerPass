@@ -57,6 +57,8 @@ public class serverpassmain implements ModInitializer {
                 if (player != null && player.isAlive()) {
                     player.setVelocity(0, 0, 0);
                     player.velocityModified = true;
+                    player.setInvulnerable(true);
+                    player.getAbilities().allowFlying = true;
                 }
             }
         });
