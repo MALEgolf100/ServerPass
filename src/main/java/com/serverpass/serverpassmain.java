@@ -31,7 +31,9 @@ public class serverpassmain implements ModInitializer {
     private static final Set<ServerPlayerEntity> lockedPlayers = new HashSet<>();
     private static final Map<UUID, Vec3d> lockedLocations = new HashMap<>();
     private static final Set<UUID> deadLeavers = new HashSet<>();
-    private static final String SERVER_PASSWORD = "letmein"; // Change this to your server password
+
+    // Load configuration
+    private static final ServerPassConfig CONFIG = ServerPassConfig.get();
 
     @Override
     public void onInitialize() {
@@ -42,7 +44,7 @@ public class serverpassmain implements ModInitializer {
             ServerPlayerEntity player = handler.player;
             lockedPlayers.add(player);
             lockedLocations.put(player.getUuid(), new Vec3d(player.getX(), player.getY(), player.getZ()));
-            player.sendMessage(Text.literal("§c[ServerPass] Please type /login <password> to access the server."));
+            player.sendMessage(Text.literal(CONFIG.loginPrompt));
             player.setInvulnerable(true);
         });
 
@@ -57,7 +59,7 @@ public class serverpassmain implements ModInitializer {
         // Kick player after respawn if they left while dead
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
             if (deadLeavers.contains(newPlayer.getUuid())) {
-                newPlayer.networkHandler.disconnect(Text.literal("§cYou left while dead. Please re-log to join the server."));
+                newPlayer.networkHandler.disconnect(Text.literal(CONFIG.leftDeadKick));
                 deadLeavers.remove(newPlayer.getUuid());
             }
         });
@@ -70,14 +72,14 @@ public class serverpassmain implements ModInitializer {
                                 ServerPlayerEntity player = ctx.getSource().getPlayer();
                                 String input = StringArgumentType.getString(ctx, "password");
 
-                                if (input.equals(SERVER_PASSWORD)) {
+                                if (input.equals(CONFIG.serverPassword)) {
                                     lockedPlayers.remove(player);
                                     lockedLocations.remove(player.getUuid());
-                                    player.sendMessage(Text.literal("§aAccess granted! Welcome to the server."));
+                                    player.sendMessage(Text.literal(CONFIG.accessGranted));
                                     player.setInvulnerable(false);
                                     player.getAbilities().allowFlying = false;
                                 } else {
-                                    player.sendMessage(Text.literal("§cIncorrect password. Try again."));
+                                    player.sendMessage(Text.literal(CONFIG.accessDenied));
                                 }
                                 return 1;
                             })));
@@ -89,7 +91,6 @@ public class serverpassmain implements ModInitializer {
                 if (player != null && player.isAlive()) {
                     Vec3d loc = lockedLocations.get(player.getUuid());
                     if (loc != null) {
-                        // Teleport back to locked location
                         player.requestTeleport(loc.x, loc.y, loc.z);
                         player.setVelocity(0, 0, 0);
                         player.velocityModified = true;
