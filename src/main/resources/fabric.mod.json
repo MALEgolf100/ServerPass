@@ -6,7 +6,7 @@
   "description": "Server Password",
   "authors": [],
   "contact": {},
-  "license": "unlicense",
+  "license": "",
   "icon": "assets/serverpass/icon.png",
   "environment": "server",
   "entrypoints": {
