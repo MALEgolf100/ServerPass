@@ -69,8 +69,9 @@ public class serverpassmain implements ModInitializer {
                         player.requestTeleport(loc.x, loc.y, loc.z);
                         player.setVelocity(0, 0, 0);
                         player.velocityModified = true;
-                        player.setInvulnerable(true);
-                        player.getAbilities().allowFlying = true;
+                        player.setInvulnerable(true); //stops mobs from seeing player and stops player from getting damaged
+                        player.getAbilities().allowFlying = true; //stops player from getting kicked
+                        player.stopGliding(); //stops player from using elytra
                     }
                 }
             }
