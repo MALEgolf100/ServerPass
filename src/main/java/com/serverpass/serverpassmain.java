@@ -4,9 +4,15 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.ActionResult;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
 
@@ -59,7 +65,7 @@ public class serverpassmain implements ModInitializer {
                             })));
         });
 
-        // Freeze locked players
+        // Freeze locked players each tick
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             for (ServerPlayerEntity player : new HashSet<>(lockedPlayers)) {
                 if (player != null && player.isAlive()) {
@@ -69,12 +75,35 @@ public class serverpassmain implements ModInitializer {
                         player.requestTeleport(loc.x, loc.y, loc.z);
                         player.setVelocity(0, 0, 0);
                         player.velocityModified = true;
-                        player.setInvulnerable(true); //stops mobs from seeing player and stops player from getting damaged
-                        player.getAbilities().allowFlying = true; //stops player from getting kicked
-                        player.stopGliding(); //stops player from using elytra
+                        player.setInvulnerable(true);
+                        player.stopGliding();
                     }
                 }
             }
+        });
+
+        // Prevent block breaking
+        PlayerBlockBreakEvents.BEFORE.register((world, player, pos, state, blockEntity) -> {
+            if (lockedPlayers.contains(player)) return false;
+            return true;
+        });
+
+        // Prevent attacking entities
+        AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
+            if (lockedPlayers.contains(player)) return ActionResult.FAIL;
+            return ActionResult.PASS;
+        });
+
+        // Prevent using blocks (doors, chests, etc.)
+        UseBlockCallback.EVENT.register((player, world, hand, hitResult) -> {
+            if (lockedPlayers.contains(player)) return ActionResult.FAIL;
+            return ActionResult.PASS;
+        });
+
+        // Prevent interacting with entities (right-click mobs)
+        UseEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
+            if (lockedPlayers.contains(player)) return ActionResult.FAIL;
+            return ActionResult.PASS;
         });
     }
 }
